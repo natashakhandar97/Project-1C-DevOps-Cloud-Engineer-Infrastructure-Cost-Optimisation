@@ -81,3 +81,48 @@ Need better rules for the 12 microservices. Scale out fast, scale in slow.
 - **Weekly:** SRE/FinOps check anomalies.
 - **Monthly:** Budget vs Actuals review.
 - **Quarterly:** Review RI coverage and big architecture changes.
+
+---
+
+## Appendix A: Technical Configurations
+
+### A.1 Tagging Governance Policy (AWS SCP)
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RequireFinOpsTagsOnResourceCreation",
+      "Effect": "Deny",
+      "Action": ["ec2:RunInstances", "rds:CreateDBInstance", "s3:CreateBucket", "dynamodb:CreateTable"],
+      "Resource": "*",
+      "Condition": {
+        "Null": {
+          "aws:RequestTag/business_unit": "true",
+          "aws:RequestTag/environment": "true"
+        }
+      }
+    }
+  ]
+}
+```
+
+### A.2 Auto-Scaling Templates (Terraform)
+```hcl
+resource "aws_appautoscaling_policy" "loan_app_api_cpu_policy" {
+  name               = "loan-app-api-cpu-target-tracking"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.loan_app_api_target.resource_id
+  scalable_dimension = aws_appautoscaling_target.loan_app_api_target.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.loan_app_api_target.service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+    target_value       = 60.0
+    scale_in_cooldown  = 900  # Conservative scale-in
+    scale_out_cooldown = 60   # Aggressive scale-out
+  }
+}
+```
