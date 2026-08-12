@@ -1,85 +1,83 @@
-# LendFlow Technologies: FinOps & Infrastructure Cost Optimisation Framework
+# LendFlow FinOps & Cost Optimization Framework
 
-## Executive Summary
-This document outlines the comprehensive FinOps Framework designed for LendFlow Technologies to reduce the current cloud AWS bill from $180,000/month to $120,000/month (a 33% reduction, saving $60,000/month). The platform operates under strict regulatory constraints (PCI DSS, SOC 2, RBI IT Framework, GDPR) while processing 500,000 loan applications across 12 microservices.
+## Overview
+This document covers the plan to cut LendFlow's AWS bill from $180k/month down to $120k/month (saving $60k/mo). We need to do this without breaking any compliance rules (PCI DSS, SOC 2, RBI IT Framework, GDPR) or affecting the 500k monthly loan processing.
 
-The framework adheres to the FinOps Foundation's standard iterative phases: **Inform, Optimise, and Operate**. All optimisation strategies are strictly validated against compliance constraints to ensure performance, security, and auditability are never compromised.
+We're using the standard FinOps approach: Inform, Optimise, Operate. 
 
 ---
 
-## 1. Inform Phase (Visibility and Allocation)
-The Inform phase establishes financial visibility across the organization.
+## 1. Inform (Visibility)
+Getting a handle on where the money is actually going.
 
-### 1.1 Tagging Taxonomy & Governance
-To ensure 100% cost allocation, a mandatory tagging schema must be enforced across all cloud resources:
+### 1.1 Tagging & Governance
+We need 100% cost allocation. We'll enforce these mandatory tags on all resources:
 - `business_unit`: lending, payments, platform
 - `product`: personal_loans, merchant_lending
-- `environment`: production, staging, development
+- `environment`: prod, staging, dev
 - `cost_centre`: CC-1001, CC-1002
 - `team`: lending-backend, data-engineering
-- `compliance_scope`: pci-dss, soc2, rbi-it, gdpr, none
-- `data_classification`: public, internal, confidential, restricted
+- `compliance`: pci, soc2, rbi, gdpr, none
 
 **Enforcement:**
-AWS Service Control Policies (SCPs) will deny the creation of untagged resources. A continuous tag audit will be enforced via AWS Config Rules to remediate drift.
+AWS SCPs will block creation of untagged resources. AWS Config will check for drift.
 
-### 1.2 Cost Visibility & Dashboards
-We will implement real-time dashboards using AWS Cost Explorer and Amazon QuickSight to provide:
-- **Daily Spend vs. Budget:** High-level dashboard for the CFO.
-- **Cost per Loan Application (Unit Economics):** Tracking infrastructure cost divided by processed loan volume.
-- **Waste & Idle Resource Tracking:** Exposing environments running 24/7 that should be shut down during off-hours.
-
----
-
-## 2. Optimise Phase (Acting on Insights)
-The Optimise phase is where the $60,000/month savings will be generated.
-
-### 2.1 Compute Right-Sizing & Optimization ($15,000/mo estimated savings)
-Many EC2 instances are over-provisioned (running under 20% CPU). 
-- **Action:** Downsize instances using AWS Compute Optimizer recommendations.
-- **Compliance Constraint:** Ensure RBI IT Framework redundancy minimums are respected (no single point of failure). Database read replicas for core banking must not be downsized below the minimum instance counts.
-
-### 2.2 Idle Resource Elimination ($10,000/mo estimated savings)
-Development and Staging environments run 24/7 despite only being used during business hours.
-- **Action:** Implement automated instance scheduling using AWS Instance Scheduler to shut down non-production environments outside of 9 AM – 7 PM (Mon-Fri).
-- **Action:** Identify and terminate unattached EBS volumes, idle ELBs, and orphaned RDS snapshots.
-
-### 2.3 Reserved Instances (RIs) and Savings Plans ($20,000/mo estimated savings)
-LendFlow currently has zero reserved instance coverage.
-- **Action:** Purchase a 1-year Compute Savings Plan covering 70% of the baseline steady-state compute.
-- **Action:** Utilize RDS Reserved Instances for production databases that run 24/7.
-- **Risk Mitigation:** Retain 30% on-demand capacity for burst scaling and workload flexibility.
-
-### 2.4 Storage Tier Optimization ($7,000/mo estimated savings)
-Data currently defaults to S3 Standard and expensive EBS tiers.
-- **Action:** Implement S3 Lifecycle Policies to transition loan application documents older than 90 days (post-disbursement) to S3 Infrequent Access, and older than 365 days to S3 Glacier.
-- **Compliance Constraint:** SOC 2 requires 12-month retention of immutable audit logs. We will transition these to S3 Glacier Deep Archive with Object Lock enabled.
-
-### 2.5 Data Transfer Optimization ($8,000/mo estimated savings)
-Excessive cross-AZ data transfer is a silent cost multiplier.
-- **Action:** Re-architect intra-service communication to utilize AZ-aware routing where possible.
-- **Action:** Implement VPC Gateway Endpoints for S3 and DynamoDB to prevent traffic from routing over NAT Gateways.
-- **Compliance Constraint:** PCI DSS payment traffic must remain strictly isolated; VPC Peering and Endpoints will be audited to maintain dedicated network segments.
+### 1.2 Cost Dashboards
+Setting up AWS Cost Explorer and QuickSight for:
+- **Daily Spend vs. Budget:** For the finance team.
+- **Unit Economics (Cost per Loan):** Total infra cost / loan volume.
+- **Waste Tracking:** Finding 24/7 dev/staging envs that should be off at night.
 
 ---
 
-## 3. Operate Phase (Continuous Optimization)
-The Operate phase embeds governance into daily operations to prevent cost-creep.
+## 2. Optimise (Cutting Costs)
+Where we actually save the $60k/mo.
 
-### 3.1 Auto-Scaling Policies
-All 12 microservices must utilize auto-scaling with asymmetric scaling rules (aggressive scale-out, conservative scale-in).
-- **Loan Application API:** Target Tracking (60% CPU). Min: 2 (Multi-AZ), Max: 20.
-- **Credit Scoring Engine:** Step Scaling based on queue depth. Min: 3 (Quorum), Max: 15.
-- **Payment Gateway:** Target Tracking based on Request Count. Strict PCI DSS zone isolation maintained during scaling.
+### 2.1 Right-Sizing ($15k/mo savings)
+Lots of EC2s are running under 20% CPU.
+- **Action:** Downsize based on AWS Compute Optimizer.
+- **Constraint:** Can't go below RBI IT redundancy minimums. Core DB read replicas stay as is.
 
-### 3.2 Anomaly Detection & Alerting
-- **Tooling:** AWS Cost Anomaly Detection integrated with Slack and PagerDuty.
-- **Alert Tiers:** 
-  - **P1 (Critical):** Spend > 200% of baseline -> Alerts CFO & CTO (30-min SLA).
-  - **P2 (High):** Spend > 150% of baseline -> Alerts FinOps & Eng Managers (4-hour SLA).
-  - **P3 (Medium):** Minor drift or tag compliance drops below 90% -> Handled in weekly FinOps review.
+### 2.2 Killing Idle Resources ($10k/mo savings)
+Dev/Staging shouldn't run on weekends.
+- **Action:** Use AWS Instance Scheduler to shut non-prod down 7 PM to 9 AM on weekdays, and all weekend.
+- **Action:** Clean up unattached EBS volumes, idle ELBs, and old RDS snapshots.
 
-### 3.3 FinOps Review Cadence
-- **Weekly Tactical Review:** FinOps Lead & SREs review anomalies and right-sizing queues.
-- **Monthly Operational Review:** FinOps, Finance, and Engineering Managers review budget actuals and unit economics.
-- **Quarterly Strategic Review:** CFO, CTO, and Product Heads review Savings Plan purchases and large architectural investments.
+### 2.3 Reserved Instances / Savings Plans ($20k/mo savings)
+We currently have no RIs.
+- **Action:** Buy a 1-year Compute Savings Plan covering 70% of steady-state usage.
+- **Action:** Get RDS RIs for prod DBs.
+- Keep 30% on-demand for traffic spikes.
+
+### 2.4 Storage Tiering ($7k/mo savings)
+Too much data sitting in S3 Standard.
+- **Action:** Setup S3 Lifecycle Rules. Move loan docs > 90 days to S3 IA, and > 365 days to Glacier.
+- **Constraint:** SOC 2 audit logs need to be kept for 12 months. Moving these to Glacier Deep Archive with Object Lock.
+
+### 2.5 Network Data Transfer ($8k/mo savings)
+Cross-AZ traffic is costing too much.
+- **Action:** Use VPC Gateway Endpoints for S3 and DynamoDB so we stop paying NAT Gateway fees for this traffic.
+- **Constraint:** PCI DSS payment traffic isolation must be maintained.
+
+---
+
+## 3. Operate (Keeping it Optimized)
+Making sure the costs don't creep back up.
+
+### 3.1 Auto-Scaling
+Need better rules for the 12 microservices. Scale out fast, scale in slow.
+- **Loan API:** Target tracking at 60% CPU. Min 2, Max 20.
+- **Credit Engine:** Step scaling based on queue size. Min 3, Max 15.
+- **Payment Gateway:** Request count based scaling.
+
+### 3.2 Alerts
+- **Tool:** AWS Cost Anomaly Detection -> Slack/PagerDuty.
+- **Alerts:** 
+  - Spend > 200% -> PagerDuty (CFO & CTO)
+  - Spend > 150% -> Slack (Eng Managers)
+  - Minor drift -> Review in weekly sync
+
+### 3.3 Reviews
+- **Weekly:** SRE/FinOps check anomalies.
+- **Monthly:** Budget vs Actuals review.
+- **Quarterly:** Review RI coverage and big architecture changes.

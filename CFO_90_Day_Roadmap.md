@@ -1,70 +1,70 @@
-# LendFlow Technologies: CFO 90-Day FinOps Implementation Roadmap
+# LendFlow: 90-Day FinOps Roadmap
 
-## Objective
-Reduce the monthly AWS cloud spend from $180,000 to $120,000 (33% reduction / $60,000 monthly savings) within 90 days without degrading the 99.95% platform SLA or violating PCI DSS, SOC 2, and RBI IT Framework compliance constraints.
-
----
-
-## Phase 1: Visibility, Quick Wins, and Governance (Days 1–30)
-**Target Savings by Day 30: $15,000/month**
-
-**Week 1: Cost Visibility & Tagging Governance**
-- Deploy AWS Service Control Policy (SCP) to enforce mandatory tags (`business_unit`, `product`, `environment`, `cost_centre`, `team`).
-- Launch QuickSight FinOps Dashboards for daily spend tracking and Unit Economics (Cost per Loan Application).
-- Implement AWS Config Rules to audit existing untagged resources.
-
-**Week 2: Idle Resource Elimination**
-- Deploy AWS Instance Scheduler to shut down non-production (Dev/Staging) environments during off-hours (7 PM to 9 AM, Mon-Fri).
-- *Estimated Impact:* $10,000/month savings.
-
-**Week 3: Waste Remediation**
-- Delete unattached EBS volumes, unassociated Elastic IPs, and idle Classic Load Balancers.
-- Delete orphaned RDS snapshots older than 30 days.
-
-**Week 4: Storage Lifecycle Policies**
-- Implement S3 Lifecycle policies to transition loan applications >90 days old to S3 Infrequent Access.
-- *Estimated Impact:* $5,000/month savings.
+## Goal
+Cut the AWS bill from $180k/mo to $120k/mo (saving $60k/mo) in 90 days. We need to do this without hitting any downtime or messing up our PCI/SOC2 compliance.
 
 ---
 
-## Phase 2: Compute Optimization & Right-Sizing (Days 31–60)
-**Target Savings by Day 60: $40,000/month (Cumulative)**
+## Phase 1: Easy Wins & Visibility (Days 1–30)
+**Goal:** $15k/mo savings by Day 30.
 
-**Week 5: Right-Sizing Analysis**
-- Review AWS Compute Optimizer recommendations for all EC2 and RDS instances.
-- Filter recommendations against RBI IT Framework constraints (minimum cluster quorum sizes).
+**Week 1: Cost Tracking & Tagging**
+- Setup AWS SCP to block untagged resources (`business_unit`, `product`, `env`, etc.).
+- Build QuickSight dashboards to see daily spend and cost-per-loan.
+- Setup AWS Config rules to find stuff we forgot to tag.
 
-**Week 6: Development & Staging Downsizing**
-- Downsize all over-provisioned compute in non-production environments by 1-2 instance sizes.
-- Reconfigure auto-scaling groups in staging to use lower max-capacity limits.
+**Week 2: Killing Idle Stuff**
+- Setup AWS Instance Scheduler so Dev/Staging shuts down at night (7 PM to 9 AM) and on weekends.
+- *Expected savings:* ~$10k/mo.
 
-**Week 7: Production Right-Sizing**
-- Downsize over-provisioned production EC2 instances during off-peak maintenance windows.
-- *Estimated Impact:* $15,000/month savings.
+**Week 3: Cleaning up the junk**
+- Delete unattached EBS volumes, old Elastic IPs, and idle load balancers.
+- Delete RDS snapshots older than 30 days.
 
-**Week 8: Data Transfer Optimization**
-- Implement VPC Gateway Endpoints for S3 and DynamoDB to bypass NAT Gateway data transfer charges.
-- Optimize multi-AZ communication where strict PCI DSS redundancy allows.
-- *Estimated Impact:* $10,000/month savings.
+**Week 4: Storage Rules**
+- Add S3 Lifecycle policies. Move loan docs >90 days old to S3 IA.
+- *Expected savings:* ~$5k/mo.
 
 ---
 
-## Phase 3: Automation, Commitments & Continuous Operation (Days 61–90)
-**Target Savings by Day 90: $60,000/month (Cumulative)**
+## Phase 2: Right-Sizing & Optimization (Days 31–60)
+**Goal:** $40k/mo savings (Cumulative)
 
-**Week 9: Auto-Scaling Refinement**
-- Tune asymmetric scaling policies (aggressive scale-out, conservative scale-in) across all 12 microservices.
-- Introduce Step Scaling for the SQS-triggered Credit Scoring Engine to optimize GPU/Compute utilization.
+**Week 5: Looking at the data**
+- Go through AWS Compute Optimizer recommendations for EC2 and RDS.
+- Make sure we don't accidentally downsize anything below the RBI IT Framework minimums.
 
-**Week 10: Reserved Capacity Strategy & Procurement**
-- Present 1-year Compute Savings Plan proposal to the CFO for final sign-off.
-- The plan will target 70% coverage of the new optimized steady-state baseline.
+**Week 6: Shrinking Dev/Staging**
+- Downsize all over-provisioned servers in non-prod by at least 1-2 instance sizes.
+- Tweak staging auto-scaling to have lower max limits.
 
-**Week 11: Execute Commitments**
-- Purchase the 1-year Compute Savings Plan and RDS Reserved Instances.
-- *Estimated Impact:* $20,000/month savings immediately applied to the baseline.
+**Week 7: Shrinking Prod**
+- Downsize over-provisioned prod EC2 instances (do this during off-peak maintenance windows).
+- *Expected savings:* ~$15k/mo.
 
-**Week 12: Anomaly Detection & Handover**
-- Deploy AWS Cost Anomaly Detection integrated with Slack and PagerDuty.
-- Establish the weekly, monthly, and quarterly FinOps review cadence across Engineering, Finance, and Product teams.
-- **Final CFO Review:** Validate that the $60,000/month run-rate savings has been achieved.
+**Week 8: Network Costs**
+- Setup VPC Gateway Endpoints for S3 and DynamoDB so we stop paying NAT Gateway fees for internal traffic.
+- Check multi-AZ traffic and optimize where we can (without breaking PCI DSS).
+- *Expected savings:* ~$10k/mo.
+
+---
+
+## Phase 3: Automation & Long-term Commits (Days 61–90)
+**Goal:** $60k/mo savings (Cumulative)
+
+**Week 9: Fixing Auto-Scaling**
+- Tweak the scaling rules for all 12 microservices. They should scale out fast when traffic hits, and scale in slowly.
+- Setup Step Scaling for the Credit Scoring Engine (SQS-triggered) to better use those GPUs.
+
+**Week 10: Planning RIs / Savings Plans**
+- Finalize a 1-year Compute Savings Plan proposal for the CFO.
+- Target is 70% coverage of the new lower baseline.
+
+**Week 11: Buying the Commitments**
+- Actually buy the 1-year Compute Savings Plan and the RDS Reserved Instances.
+- *Expected savings:* ~$20k/mo drop right away.
+
+**Week 12: Handover**
+- Hook up AWS Cost Anomaly Detection to Slack and PagerDuty.
+- Set up regular FinOps syncs (weekly for eng, monthly for finance).
+- **Final Check:** Show the CFO the updated bill proving we hit the $60k/mo savings target.
