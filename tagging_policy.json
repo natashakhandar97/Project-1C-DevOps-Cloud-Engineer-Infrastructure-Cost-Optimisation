@@ -1,0 +1,76 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RequireFinOpsTagsOnResourceCreation",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:RunInstances",
+        "ec2:CreateVolume",
+        "rds:CreateDBInstance",
+        "s3:CreateBucket",
+        "dynamodb:CreateTable",
+        "lambda:CreateFunction"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "Null": {
+          "aws:RequestTag/business_unit": "true",
+          "aws:RequestTag/product": "true",
+          "aws:RequestTag/environment": "true",
+          "aws:RequestTag/cost_centre": "true",
+          "aws:RequestTag/team": "true",
+          "aws:RequestTag/compliance_scope": "true",
+          "aws:RequestTag/data_classification": "true"
+        }
+      }
+    },
+    {
+      "Sid": "EnforceApprovedTagValuesForEnvironment",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:RunInstances",
+        "ec2:CreateVolume",
+        "rds:CreateDBInstance",
+        "s3:CreateBucket",
+        "dynamodb:CreateTable",
+        "lambda:CreateFunction"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestTag/environment": [
+            "production",
+            "staging",
+            "development",
+            "sandbox"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "EnforceApprovedTagValuesForComplianceScope",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:RunInstances",
+        "ec2:CreateVolume",
+        "rds:CreateDBInstance",
+        "s3:CreateBucket",
+        "dynamodb:CreateTable",
+        "lambda:CreateFunction"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestTag/compliance_scope": [
+            "pci-dss",
+            "soc2",
+            "rbi-it",
+            "gdpr",
+            "none"
+          ]
+        }
+      }
+    }
+  ]
+}
